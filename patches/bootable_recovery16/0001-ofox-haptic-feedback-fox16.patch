@@ -1,5 +1,5 @@
 diff --git a/data.cpp b/data.cpp
-index aa4a5f2..9c9f581 100644
+index 36d544f..55fa8de 100644
 --- a/data.cpp
 +++ b/data.cpp
 @@ -52,6 +52,7 @@ extern "C"
@@ -10,7 +10,7 @@ index aa4a5f2..9c9f581 100644
  
  #define FILE_VERSION 0x00010010	// Do not set to 0
  
-@@ -968,6 +969,39 @@ void DataManager::SetDefaultValues()
+@@ -1069,6 +1070,39 @@ void DataManager::SetDefaultValues()
  	mPersist.SetValue("tw_keyboard_vibrate", vibra_defaults.at(1));
  	mPersist.SetValue("tw_action_vibrate", vibra_defaults.at(2));
  	mConst.SetValue("tw_disable_haptics", "0");
@@ -50,7 +50,7 @@ index aa4a5f2..9c9f581 100644
  #else
  	LOGINFO("TW_NO_HAPTICS := true\n");
  	mConst.SetValue("tw_disable_haptics", "1");
-@@ -1724,6 +1758,28 @@ string DataManager::GetSettingsStoragePath(void)
+@@ -1733,6 +1767,28 @@ string DataManager::GetSettingsStoragePath(void)
  void DataManager::Vibrate(const string& varName)
  {
  #ifndef TW_NO_HAPTICS
@@ -79,7 +79,7 @@ index aa4a5f2..9c9f581 100644
  	int vib_value = 0;
  	GetValue(varName, vib_value);
  	if (vib_value) {
-@@ -1732,6 +1788,46 @@ void DataManager::Vibrate(const string& varName)
+@@ -1741,6 +1797,46 @@ void DataManager::Vibrate(const string& varName)
  #endif
  }
  
@@ -127,7 +127,7 @@ index aa4a5f2..9c9f581 100644
  // use R9.x Leds function
  void DataManager::Leds(bool enable)
 diff --git a/data.hpp b/data.hpp
-index cc9dc99..d5ca6c3 100755
+index ab2dce8..7bc3748 100755
 --- a/data.hpp
 +++ b/data.hpp
 @@ -59,6 +59,7 @@ public:
@@ -137,7 +137,7 @@ index cc9dc99..d5ca6c3 100755
 +	static void ScrollHaptic(int speedPct); // [ofox-haptics] tick saat list di-scroll
  	static void SetBackupFolder();
  	static void SetDefaultValues();
- 	static void Leds(bool enable);	
+ 	static void SetBrightnessDefaults(bool retry_later = false); // Locate the backlight file; retry_later defers the "not found" verdict
 diff --git a/gui/action.cpp b/gui/action.cpp
 index bd5da25..76197d1 100644
 --- a/gui/action.cpp
@@ -286,7 +286,7 @@ index d798317..cfe84a6 100644
  		<string name="copy_log_confirm">Copy Log to SD Card</string>
  		<string name="copying_log">Copying Log to SD Card...</string>
 diff --git a/gui/theme/portrait_hdpi/pages/settings.xml b/gui/theme/portrait_hdpi/pages/settings.xml
-index db82784..785d904 100644
+index b7d58dc..c02b873 100644
 --- a/gui/theme/portrait_hdpi/pages/settings.xml
 +++ b/gui/theme/portrait_hdpi/pages/settings.xml
 @@ -53,8 +53,23 @@
@@ -313,7 +313,7 @@ index db82784..785d904 100644
  				<listitem name="{@backup_hdr}">
  					<icon res="bs_btn_restore"/>
  					<action function="set">backup_back=settings</action>
-@@ -639,6 +654,512 @@
+@@ -636,6 +651,512 @@
  			</action>
  		</page>
  
@@ -848,7 +848,7 @@ index 8678f38..ba70937 100644
  		<variable name="ab_bc_search_y" value="128+%cutout_w%"/>
  		<variable name="ab_bc2_y" value="282+%cutout_w%"/>
 diff --git a/minuitwrp/events.cpp b/minuitwrp/events.cpp
-index e497df6..b94c37b 100644
+index c635884..3935143 100644
 --- a/minuitwrp/events.cpp
 +++ b/minuitwrp/events.cpp
 @@ -38,6 +38,7 @@
