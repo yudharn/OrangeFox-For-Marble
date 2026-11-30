@@ -255,6 +255,31 @@ jobs:
         git clone "$DEVICE_TREE_URL" -b "$DEVICE_TREE_BRANCH" "./$DEVICE_PATH"
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
+    # Source OrangeFox terbaru kadang menjadikan flag lama di device tree sebagai error build. Contoh: commit
+    # 77a9909 (fox_16.0, 2026-11-29): "FOX_USE_NANO_EDITOR is obsolete" -> ckati gagal, padahal vendorsetup.sh
+    # Ctapchuk masih meng-export flag itu. Hapus flag hanya kalau orangefox.mk memang menolaknya
+    # (nano tetap ikut dibangun dari source, itu default baru).
+    - name: Adjust device tree flags for current OrangeFox source
+      env:
+        DEVICE_PATH: ${{ github.event.inputs.DEVICE_PATH }}
+      run: |
+        ROOT=${{ steps.pwd.outputs.workspace-folder }}/fox_16.0
+        DT="$ROOT/$DEVICE_PATH"
+        OFMK="$ROOT/bootable/recovery/orangefox.mk"
+        if grep -q "FOX_USE_NANO_EDITOR is obsolete" "$OFMK" 2>/dev/null; then
+          FILES=$(grep -rlE '^[[:space:]]*(export[[:space:]]+)?FOX_USE_NANO_EDITOR[[:space:]]*[:?]?=' "$DT" --include='*.sh' --include='*.mk' 2>/dev/null || true)
+          if [ -n "$FILES" ]; then
+            for F in $FILES; do
+              sed -i -E '/^[[:space:]]*(export[[:space:]]+)?FOX_USE_NANO_EDITOR[[:space:]]*[:?]?=/d' "$F"
+              echo "FOX_USE_NANO_EDITOR dihapus dari ${F#$ROOT/} (obsolete di source OrangeFox ini; nano tetap dibangun)"
+            done
+          else
+            echo "FOX_USE_NANO_EDITOR tidak dipakai device tree -- tidak ada yang diubah"
+          fi
+        else
+          echo "orangefox.mk masih menerima FOX_USE_NANO_EDITOR -- device tree tidak diubah"
+        fi
+
     - name: Clone common tree
       if: |
         github.event.inputs.COMMON_TREE_URL != ''
