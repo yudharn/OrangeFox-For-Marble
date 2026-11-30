@@ -1,5 +1,5 @@
 diff --git a/data.cpp b/data.cpp
-index aa4a5f2..9471724 100644
+index aa4a5f2..9c9f581 100644
 --- a/data.cpp
 +++ b/data.cpp
 @@ -52,6 +52,7 @@ extern "C"
@@ -79,7 +79,7 @@ index aa4a5f2..9471724 100644
  	int vib_value = 0;
  	GetValue(varName, vib_value);
  	if (vib_value) {
-@@ -1732,6 +1788,42 @@ void DataManager::Vibrate(const string& varName)
+@@ -1732,6 +1788,46 @@ void DataManager::Vibrate(const string& varName)
  #endif
  }
  
@@ -100,22 +100,26 @@ index aa4a5f2..9471724 100644
 +	struct timespec now;
 +	clock_gettime(CLOCK_MONOTONIC, &now);
 +	long long elapsed_ms = (now.tv_sec - last.tv_sec) * 1000LL + (now.tv_nsec - last.tv_nsec) / 1000000LL;
-+	if (elapsed_ms < 40)
-+		return;  // maksimal ~25 tick per detik
++	if (elapsed_ms < 60)
++		return;  // maksimal ~16 tick per detik (lebih rapat terasa seperti dengung kasar)
 +	last = now;
 +
++	// Tick lembut: LIGHT_TICK (tick ringan & tajam) dengan skala kecil. Kekuatan dasar ikut pilihan
++	// Strength tombol (Light/Medium/Strong) supaya bisa diatur tanpa build ulang; kecepatan scroll
++	// hanya menambah sedikit. Awal gesture memakai skala dasar.
++	static const float base_scale[3] = {0.12f, 0.18f, 0.26f};
++	int bs = GetIntValue("of_button_haptic_strength");
++	if (bs < 0 || bs > 2)
++		bs = 1;
 +	float v = speedPct < 0 ? 0.0f : (speedPct > 100 ? 1.0f : speedPct / 100.0f);
-+	float scale = speedPct < 0 ? 0.4f : 0.35f + 0.55f * v * v;
++	float scale = base_scale[bs] + 0.10f * v;
++	if (vibrate_compose_primitive(7 /* CompositePrimitive::LIGHT_TICK */, scale) == 0)
++		return;
 +	if (vibrate_compose_primitive(8 /* CompositePrimitive::LOW_TICK */, scale) == 0)
 +		return;
 +
-+	// fallback tanpa compose: skala < 0.5 -> Light, < 0.75 -> Medium, sisanya Strong
-+	int strength = 0;  // EffectStrength::LIGHT
-+	if (speedPct >= 85)
-+		strength = 2;  // STRONG
-+	else if (speedPct >= 52)
-+		strength = 1;  // MEDIUM
-+	vibrate_effect(0 /* Effect::CLICK */, strength);
++	// fallback tanpa compose: efek Tick dengan kekuatan Light
++	vibrate_effect(2 /* Effect::TICK */, 0 /* EffectStrength::LIGHT */);
 +#endif
 +}
 +
