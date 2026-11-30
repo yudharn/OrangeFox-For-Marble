@@ -1,5 +1,5 @@
 diff --git a/data.cpp b/data.cpp
-index 1d995b7..4f1d5d0 100755
+index 1d995b7..51adf59 100755
 --- a/data.cpp
 +++ b/data.cpp
 @@ -51,6 +51,7 @@ extern "C"
@@ -79,7 +79,7 @@ index 1d995b7..4f1d5d0 100755
  	int vib_value = 0;
  	GetValue(varName, vib_value);
  	if (vib_value) {
-@@ -1696,6 +1752,39 @@ void DataManager::Vibrate(const string& varName)
+@@ -1696,6 +1752,35 @@ void DataManager::Vibrate(const string& varName)
  #endif
  }
  
@@ -101,18 +101,14 @@ index 1d995b7..4f1d5d0 100755
 +	struct timespec now;
 +	clock_gettime(CLOCK_MONOTONIC, &now);
 +	long long elapsed_ms = (now.tv_sec - last.tv_sec) * 1000LL + (now.tv_nsec - last.tv_nsec) / 1000000LL;
-+	if (elapsed_ms < 40)
-+		return;  // maksimal ~25 tick per detik
++	if (elapsed_ms < 60)
++		return;  // maksimal ~16 tick per detik (lebih rapat terasa seperti dengung kasar)
 +	last = now;
 +
-+	// skala ctapchuk 0.35 + 0.55*v^2 (v = kecepatan 0..1): < 0.5 -> Light, < 0.75 -> Medium, sisanya Strong.
-+	// Awal gesture: skala 0.4 -> Light.
-+	int strength = 0;  // EffectStrength::LIGHT
-+	if (speedPct >= 85)
-+		strength = 2;  // STRONG
-+	else if (speedPct >= 52)
-+		strength = 1;  // MEDIUM
-+	vibrate_effect(0 /* Effect::CLICK */, strength);
++	(void)speedPct;  // kecepatan tidak dipakai: tick selalu ringan
++	// Tick lembut: HAL qcom fox_12.1 belum punya compose, jadi pakai efek Tick (waveform paling ringan)
++	// dengan kekuatan Light, berapa pun kecepatan scroll-nya.
++	vibrate_effect(2 /* Effect::TICK */, 0 /* EffectStrength::LIGHT */);
 +#endif
 +}
 +
