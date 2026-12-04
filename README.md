@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/social-preview.png" alt="OrangeFox Recovery for Redmi Note 12 Turbo (marble)">
+  <img src="assets/social-preview.png" alt="OrangeFox Recovery for POCO F5 / Redmi Note 12 Turbo (marble)">
 </p>
 
 <p align="center">
@@ -8,17 +8,31 @@
   <img src="https://img.shields.io/badge/License-Apache%202.0-green?style=for-the-badge" alt="Apache License 2.0">
 </p>
 
-# OrangeFox Recovery for Redmi Note 12 Turbo (marble)
+# OrangeFox Recovery for POCO F5 / Redmi Note 12 Turbo (marble)
 
-This repo is where I build OrangeFox Recovery (OFRP) for the Redmi Note 12 Turbo, codename **marble**. There is no device tree stored here. GitHub Actions pulls the `fox_12.1` sources, clones the device tree, builds the recovery, and uploads the zip to Releases.
+This repo builds OrangeFox Recovery (OFRP) for the POCO F5 / Redmi Note 12 Turbo, codename **marble**. No full source tree or device tree is stored here: GitHub Actions syncs the OrangeFox source, clones the device tree, applies the patches in `patches/`, builds the recovery, and publishes the zip to Releases.
 
-The default device tree is [Ctapchuk/android_device_xiaomi_marble-OFRP](https://github.com/Ctapchuk/android_device_xiaomi_marble-OFRP), branch `fox_12.1`. If you want to try a different tree, change `DEVICE_TREE_URL` and `DEVICE_TREE_BRANCH` when you run the workflow.
+There are two build tracks:
+
+| Workflow | OrangeFox source | Default device tree branch | Notes |
+| --- | --- | --- | --- |
+| `OrengeFox.yml` | `fox_12.1` | `fox_12.1` | Classic build |
+| `OrangeFox16.yml` | `fox_16.0` | `fox_16.0` | Android 16 source, new R12 interface |
+
+Both use [Ctapchuk/android_device_xiaomi_marble-OFRP](https://github.com/Ctapchuk/android_device_xiaomi_marble-OFRP). To try a different tree, change `DEVICE_TREE_URL` and `DEVICE_TREE_BRANCH` when you run the workflow.
 
 ## What's in the repo
 
-- `.github/workflows/OrengeFox.yml` - the build workflow
+- `.github/workflows/OrengeFox.yml` - fox_12.1 build workflow
+- `.github/workflows/OrangeFox16.yml` - fox_16.0 (Android 16) build workflow
+- `.github/workflows/dump-fox-source.yml` - dumps fox_12.1 recovery source, used to keep the haptic patch in sync
 - `.github/dependabot.yml` - weekly GitHub Actions updates
-- `assets/social-preview.png` - repo banner
+- `patches/bootable_recovery/` - haptic feedback patch for fox_12.1
+- `patches/bootable_recovery16/` - haptic feedback patch for fox_16.0 (different from the fox_12.1 patch)
+- `patches/device_tree/` - qcom vibrator HAL patch for the device tree
+- `patches/vendor_qcom_vibrator/effect.cpp` - effect-stream support for the qcom vibrator HAL
+- `assets/` - repo banner and maintainer avatar
+- `LICENSE` - Apache License 2.0
 
 ## Features
 
@@ -28,26 +42,37 @@ The default device tree is [Ctapchuk/android_device_xiaomi_marble-OFRP](https://
 - Backup and restore partitions
 - Data decryption, safe to use with format data
 - MTP, ADB sideload, and ADB shell
-- New Haptic
+- Optional haptic feedback menu (`Settings > Haptic feedback`): Click, Double click, Tick, Thud, Pop, Heavy click, and list-scroll haptics. It uses the open-source qcom vibrator HAL and is enabled by default through `HAPTIC_FEEDBACK`. If the patches do not match the current source, the build continues without the menu.
 
 ## Building
 
-1. Open the **Actions** tab, pick **Recovery OFOX Build (fox_12.1) — marble**, then click **Run workflow**.
-2. Leave the defaults or change the inputs (device tree, branch, maintainer name, patch version).
-3. Wait around an hour. If it succeeds, the zip shows up under **Releases**.
+1. Open the **Actions** tab and choose a workflow:
+   - **Recovery OFOX Build (fox_12.1) — marble** for the classic build.
+   - **Recovery OFOX Build (fox_16.0) — marble** for the Android 16 build.
+2. Click **Run workflow**, then keep the defaults or change the inputs:
+   - `DEVICE_TREE_URL`, `DEVICE_TREE_BRANCH` - device tree and branch.
+   - `OF_MAINTAINER`, `FOX_MAINTAINER_PATCH_VERSION` - maintainer name and patch version shown in the release.
+   - `HAPTIC_FEEDBACK` - uncheck to build without the haptic patches.
+   - fox_16.0 only: `RELEASE_CONFIG` (default `bp2a`).
+3. Wait roughly 1 hour for fox_12.1 or 70–95 minutes for fox_16.0. The job timeout is 4 hours.
 
-Only the repo owner can start the workflow. If a build fails, the full `build.log` is uploaded as an artifact and kept for 7 days.
+Only the repo owner can start a build. If a build fails, `build.log` (plus `sync.log`, and `resource-monitor.log` on fox_16.0) is uploaded as an artifact and kept for 7 days.
 
-## Installing
+## Releases and installing
 
-Each release contains one zip, named something like `OrangeFox-R12.0_<patch>-Unofficial-marble.zip`.
+Each release contains a single zip, for example `OrangeFox-R12.0_<patch>-Unofficial-marble.zip`. Releases are tagged with the Actions run ID, and the title notes `(fox_16.0)` or `(Haptic)` when applicable.
 
 1. Download the zip from **Releases**.
 2. Boot into a working custom recovery (an older OrangeFox or TWRP build for marble will do).
 3. Flash the zip.
-4. Reboot back into recovery to check that it worked.
+4. Reboot into recovery to confirm it works.
 
-There is no `.img` in the release, so the zip has to be flashed from an existing custom recovery. Your bootloader also needs to be unlocked.
+Notes:
+
+- There is no `.img` in the release, so the zip has to be flashed from an existing custom recovery.
+- Your bootloader needs to be unlocked.
+- No kernel is included; recovery uses the kernel from your current ROM (HyperOS or GKI custom ROMs).
+- Back up your data before flashing.
 
 ## Credits
 
