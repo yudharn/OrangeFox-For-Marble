@@ -61,4 +61,6 @@ Flashing a custom recovery can void your warranty, cause a bootloop, or brick th
 
 ## License
 
-Apache License 2.0, same as the upstream OrangeFox/TWRP/AOSP licensing.
+This project is licensed under the Apache License 2.0, same as the upstream OrangeFox/TWRP/AOSP licensing. See the [LICENSE](LICENSE) file for the full text.
+
+Copyright 2026 Yudharn.
