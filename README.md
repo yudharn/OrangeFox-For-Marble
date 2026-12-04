@@ -28,6 +28,7 @@ The default device tree is [Ctapchuk/android_device_xiaomi_marble-OFRP](https://
 - Backup and restore partitions
 - Data decryption, safe to use with format data
 - MTP, ADB sideload, and ADB shell
+- New Haptic
 
 ## Building
 
