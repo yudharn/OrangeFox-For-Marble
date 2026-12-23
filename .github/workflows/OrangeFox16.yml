@@ -628,7 +628,8 @@ jobs:
         files: ${{ steps.verify.outputs.zip-path }}
         name: OrangeFox ${{ steps.verify.outputs.fox-version }} - ${{ github.event.inputs.DEVICE_NAME }} (fox_16.0)${{ steps.haptic.outputs.applied == 'true' && ' (Haptic)' || '' }}
         tag_name: ${{ github.run_id }}
-        prerelease: false
+        prerelease: true
+        make_latest: false
         fail_on_unmatched_files: true
         body: |
           OrangeFox ${{ steps.verify.outputs.fox-version }} (unofficial) for POCO F5 / Redmi Note 12 Turbo (${{ github.event.inputs.DEVICE_NAME }}).
@@ -639,7 +640,7 @@ jobs:
           **Notes**
           - Based on fox_16.0 (new R12 interface).
           - Uses the open source qcom vibrator HAL from the device tree.
-          - ${{ steps.haptic.outputs.applied == 'true' && 'Adds a Haptic feedback menu (Settings > Haptic feedback): Click, Double click, Tick, Thud, Pop and Heavy click per button, keyboard and action, plus light haptics while scrolling lists.' || 'Standard OrangeFox vibration settings.' }}
+          - ${{ steps.haptic.outputs.applied == 'true' && 'Adds a Haptic feedback menu (Settings > Haptic feedback): Click, Double click, Tick, Thud, Pop and Heavy click per button, keyboard and action, plus Pop haptics while scrolling lists (gradually spaced out as scrolling continues).' || 'Standard OrangeFox vibration settings.' }}
           - No kernel included, it uses the one from your current ROM (HyperOS or GKI custom ROMs).
           - This is an unofficial build. Please don't report issues to the OrangeFox team.
 

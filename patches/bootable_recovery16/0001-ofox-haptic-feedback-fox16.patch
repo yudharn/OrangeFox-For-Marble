@@ -79,15 +79,15 @@ index 36d544f..55fa8de 100644
  	int vib_value = 0;
  	GetValue(varName, vib_value);
  	if (vib_value) {
-@@ -1741,6 +1797,46 @@ void DataManager::Vibrate(const string& varName)
+@@ -1741,6 +1797,35 @@ void DataManager::Vibrate(const string& varName)
  #endif
  }
  
-+// [ofox-haptics] Getaran saat daftar di-scroll, meniru build OrangeFox fox_16.0 ctapchuk:
-+// compose(LOW_TICK) dengan skala 0.35 + 0.55*v^2 (v = kecepatan 0..1), tick awal gesture skala 0.4,
-+// jeda minimal 40 ms. HAL tanpa compose: perform(CLICK) dengan 3 tingkat kekuatan yang mendekati skala itu.
-+// Hanya jalan kalau HAL punya efek dan efek tab Button aktif (strength bukan Disabled).
++// [ofox-haptics] Getaran saat daftar di-scroll: efek Pop ringan (bukan Tick/compose).
++// Tiap pop menaikkan jeda minimum sedikit (80 -> 220 ms), jadi saat scroll terus-menerus
++// getaran makin jarang. Jeda di-reset setelah scroll berhenti lebih dari 1 detik.
 +// speedPct = jarak scroll per event/frame dalam persen tinggi satu item; -1 = awal gesture scroll.
++// Hanya jalan kalau HAL punya efek dan efek tab Button aktif (strength bukan Disabled).
 +void DataManager::ScrollHaptic(int speedPct)
 +{
 +#ifndef TW_NO_HAPTICS
@@ -95,31 +95,20 @@ index 36d544f..55fa8de 100644
 +		return;
 +	if (GetIntValue("of_button_haptic_strength") < 0 || GetIntValue("of_haptic_test_page") == 1)
 +		return;
-+
 +	static struct timespec last = {0, 0};
++	static long long gap_ms = 80; // jeda minimum; naik tiap pop saat scroll
 +	struct timespec now;
 +	clock_gettime(CLOCK_MONOTONIC, &now);
 +	long long elapsed_ms = (now.tv_sec - last.tv_sec) * 1000LL + (now.tv_nsec - last.tv_nsec) / 1000000LL;
-+	if (elapsed_ms < 60)
-+		return;  // maksimal ~16 tick per detik (lebih rapat terasa seperti dengung kasar)
++	if (elapsed_ms > 1000) gap_ms = 80; // mulai lagi setelah scroll berhenti
++	if (elapsed_ms < gap_ms)
++		return; // makin sering scroll, pop makin jarang
 +	last = now;
-+
-+	// Tick lembut: LIGHT_TICK (tick ringan & tajam) dengan skala kecil. Kekuatan dasar ikut pilihan
-+	// Strength tombol (Light/Medium/Strong) supaya bisa diatur tanpa build ulang; kecepatan scroll
-+	// hanya menambah sedikit. Awal gesture memakai skala dasar.
-+	static const float base_scale[3] = {0.12f, 0.18f, 0.26f};
-+	int bs = GetIntValue("of_button_haptic_strength");
-+	if (bs < 0 || bs > 2)
-+		bs = 1;
-+	float v = speedPct < 0 ? 0.0f : (speedPct > 100 ? 1.0f : speedPct / 100.0f);
-+	float scale = base_scale[bs] + 0.10f * v;
-+	if (vibrate_compose_primitive(7 /* CompositePrimitive::LIGHT_TICK */, scale) == 0)
-+		return;
-+	if (vibrate_compose_primitive(8 /* CompositePrimitive::LOW_TICK */, scale) == 0)
-+		return;
-+
-+	// fallback tanpa compose: efek Tick dengan kekuatan Light
-+	vibrate_effect(2 /* Effect::TICK */, 0 /* EffectStrength::LIGHT */);
++	if (gap_ms < 220)
++		gap_ms += 12; // tiap pop berikutnya sedikit lebih jarang
++	(void)speedPct; // kecepatan tidak dipakai: pop selalu ringan
++	if (vibrate_effect(4 /* Effect::POP */, 0 /* EffectStrength::LIGHT */) != 0)
++		vibrate_effect(2 /* Effect::TICK */, 0 /* EffectStrength::LIGHT */);
 +#endif
 +}
 +
