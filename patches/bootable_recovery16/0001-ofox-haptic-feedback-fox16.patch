@@ -79,11 +79,13 @@ index 36d544f..55fa8de 100644
  	int vib_value = 0;
  	GetValue(varName, vib_value);
  	if (vib_value) {
-@@ -1741,6 +1797,35 @@ void DataManager::Vibrate(const string& varName)
+@@ -1741,6 +1797,37 @@ void DataManager::Vibrate(const string& varName)
  #endif
  }
  
-+// [ofox-haptics] Getaran saat daftar di-scroll: efek Pop ringan (bukan Tick/compose).
++// [ofox-haptics] Getaran saat daftar di-scroll: efek Pop dengan kekuatan STRONG.
++// STRONG adalah level tertinggi HAL; waveform Pop sendiri dinaikkan sedikit di workflow build
++// (effect_4.bin) supaya terasa sedikit lebih kuat lagi.
 +// Tiap pop menaikkan jeda minimum sedikit (80 -> 220 ms), jadi saat scroll terus-menerus
 +// getaran makin jarang. Jeda di-reset setelah scroll berhenti lebih dari 1 detik.
 +// speedPct = jarak scroll per event/frame dalam persen tinggi satu item; -1 = awal gesture scroll.
@@ -106,9 +108,9 @@ index 36d544f..55fa8de 100644
 +	last = now;
 +	if (gap_ms < 220)
 +		gap_ms += 12; // tiap pop berikutnya sedikit lebih jarang
-+	(void)speedPct; // kecepatan tidak dipakai: pop selalu ringan
-+	if (vibrate_effect(4 /* Effect::POP */, 0 /* EffectStrength::LIGHT */) != 0)
-+		vibrate_effect(2 /* Effect::TICK */, 0 /* EffectStrength::LIGHT */);
++	(void)speedPct; // kecepatan tidak dipakai: pop selalu STRONG
++	if (vibrate_effect(4 /* Effect::POP */, 2 /* EffectStrength::STRONG */) != 0)
++		vibrate_effect(2 /* Effect::TICK */, 2 /* EffectStrength::STRONG */);
 +#endif
 +}
 +

@@ -255,6 +255,31 @@ jobs:
         git clone "$DEVICE_TREE_URL" -b "$DEVICE_TREE_BRANCH" "./$DEVICE_PATH"
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
+    # STRONG sudah kekuatan maksimum HAL vibrator, jadi waveform Pop (effect_4.bin) dinaikkan
+    # ~12% (dipotong di 127) supaya getaran scroll STRONG terasa sedikit lebih kuat.
+    - name: Boost Pop haptic waveform
+      if: ${{ inputs.HAPTIC_FEEDBACK }}
+      env:
+        DEVICE_PATH: ${{ github.event.inputs.DEVICE_PATH }}
+      run: |
+        F=${{ steps.pwd.outputs.workspace-folder }}/fox_16.0/$DEVICE_PATH/recovery/root/vendor/etc/vibrator/effect_4.bin
+        if [ ! -f "$F" ]; then
+          echo "::warning::effect_4.bin tidak ada di device tree -- Pop memakai waveform bawaan"
+          exit 0
+        fi
+        python3 - "$F" <<'PY'
+        import sys
+        p = sys.argv[1]
+        d = bytearray(open(p, 'rb').read())
+        for i, v in enumerate(d):
+            s = v - 256 if v > 127 else v
+            s = max(-127, min(127, int(round(s * 1.12))))
+            d[i] = s & 0xff
+        open(p, 'wb').write(d)
+        PY
+        echo "== effect_4.bin (Pop) dinaikkan 12% =="
+      working-directory: ${{ steps.pwd.outputs.workspace-folder }}
+
     # Source OrangeFox terbaru kadang menjadikan flag lama di device tree sebagai error build. Contoh: commit
     # 77a9909 (fox_16.0, 2026-11-29): "FOX_USE_NANO_EDITOR is obsolete" -> ckati gagal, padahal vendorsetup.sh
     # Ctapchuk masih meng-export flag itu. Hapus flag hanya kalau orangefox.mk memang menolaknya
@@ -628,8 +653,8 @@ jobs:
         files: ${{ steps.verify.outputs.zip-path }}
         name: OrangeFox ${{ steps.verify.outputs.fox-version }} - ${{ github.event.inputs.DEVICE_NAME }} (fox_16.0)${{ steps.haptic.outputs.applied == 'true' && ' (Haptic)' || '' }}
         tag_name: ${{ github.run_id }}
-        prerelease: true
-        make_latest: false
+        prerelease: false
+        make_latest: true
         fail_on_unmatched_files: true
         body: |
           OrangeFox ${{ steps.verify.outputs.fox-version }} (unofficial) for POCO F5 / Redmi Note 12 Turbo (${{ github.event.inputs.DEVICE_NAME }}).
@@ -640,7 +665,7 @@ jobs:
           **Notes**
           - Based on fox_16.0 (new R12 interface).
           - Uses the open source qcom vibrator HAL from the device tree.
-          - ${{ steps.haptic.outputs.applied == 'true' && 'Adds a Haptic feedback menu (Settings > Haptic feedback): Click, Double click, Tick, Thud, Pop and Heavy click per button, keyboard and action, plus Pop haptics while scrolling lists (gradually spaced out as scrolling continues).' || 'Standard OrangeFox vibration settings.' }}
+          - ${{ steps.haptic.outputs.applied == 'true' && 'Adds a Haptic feedback menu (Settings > Haptic feedback): Click, Double click, Tick, Thud, Pop and Heavy click per button, keyboard and action, plus Pop haptics (Strong) while scrolling lists, gradually spaced out as scrolling continues.' || 'Standard OrangeFox vibration settings.' }}
           - No kernel included, it uses the one from your current ROM (HyperOS or GKI custom ROMs).
           - This is an unofficial build. Please don't report issues to the OrangeFox team.
 
