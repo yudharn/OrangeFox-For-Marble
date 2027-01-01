@@ -45,6 +45,7 @@ if [ "$1" = "$FDEVICE" ] || [ "$FOX_BUILD_DEVICE" = "$FDEVICE" ]; then
     export FOX_USE_SED_BINARY=1
     export FOX_USE_TAR_BINARY=1
     export FOX_USE_XZ_UTILS=1
+    export FOX_USE_ZSTD_BINARY=1
     export OF_USE_GREEN_LED=0
     export OF_ALLOW_DISABLE_NAVBAR=1
     export OF_DEFAULT_TIMEZONE="THAIST-7;THAIDT"

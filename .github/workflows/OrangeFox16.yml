@@ -316,19 +316,21 @@ jobs:
         ROOT=${{ steps.pwd.outputs.workspace-folder }}/fox_16.0
         DT="$ROOT/$DEVICE_PATH"
         OFMK="$ROOT/bootable/recovery/orangefox.mk"
-        if grep -q "FOX_USE_NANO_EDITOR is obsolete" "$OFMK" 2>/dev/null; then
-          FILES=$(grep -rlE '^[[:space:]]*(export[[:space:]]+)?FOX_USE_NANO_EDITOR[[:space:]]*[:?]?=' "$DT" --include='*.sh' --include='*.mk' 2>/dev/null || true)
-          if [ -n "$FILES" ]; then
-            for F in $FILES; do
-              sed -i -E '/^[[:space:]]*(export[[:space:]]+)?FOX_USE_NANO_EDITOR[[:space:]]*[:?]?=/d' "$F"
-              echo "FOX_USE_NANO_EDITOR dihapus dari ${F#$ROOT/} (obsolete di source OrangeFox ini; nano tetap dibangun)"
-            done
+        for FLAG in FOX_USE_NANO_EDITOR FOX_USE_ZSTD_BINARY; do
+          if grep -q "${FLAG} is obsolete" "$OFMK" 2>/dev/null; then
+            FILES=$(grep -rlE "^[[:space:]]*(export[[:space:]]+)?${FLAG}[[:space:]]*[:?]?=" "$DT" --include='*.sh' --include='*.mk' 2>/dev/null || true)
+            if [ -n "$FILES" ]; then
+              for F in $FILES; do
+                sed -i -E "/^[[:space:]]*(export[[:space:]]+)?${FLAG}[[:space:]]*[:?]?=/d" "$F"
+                echo "${FLAG} dihapus dari ${F#$ROOT/} (obsolete di source OrangeFox ini)"
+              done
+            else
+              echo "${FLAG} tidak dipakai device tree -- tidak ada yang diubah"
+            fi
           else
-            echo "FOX_USE_NANO_EDITOR tidak dipakai device tree -- tidak ada yang diubah"
+            echo "orangefox.mk masih menerima ${FLAG} -- device tree tidak diubah"
           fi
-        else
-          echo "orangefox.mk masih menerima FOX_USE_NANO_EDITOR -- device tree tidak diubah"
-        fi
+        done
 
     - name: Clone common tree
       if: |
