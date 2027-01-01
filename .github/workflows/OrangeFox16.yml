@@ -280,39 +280,6 @@ jobs:
         fi
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
-    # OrangeFox fox_16.0 memakai /system/bin/unzip -> ziptool (libziparchive), yang macet/hang saat
-    # streaming pipe `unzip -p` pada entry ZIP64 multi-GB seperti images/super.img.zst.
-    # Compile Info-ZIP unzip 6.0 statis aarch64 (LARGE_FILE_SUPPORT + ZIP64_SUPPORT) dan taruh di
-    # prebuilt/unzip; BoardConfig.mk mengganti symlink unzip -> ziptool di BOARD_RECOVERY_IMAGE_PREPARE.
-    - name: Build static aarch64 Info-ZIP unzip (ZIP64 fix)
-      env:
-        DEBIAN_FRONTEND: noninteractive
-        DEVICE_PATH: ${{ github.event.inputs.DEVICE_PATH }}
-      run: |
-        TREE=${{ steps.pwd.outputs.workspace-folder }}/fox_16.0
-        OUT="$TREE/$DEVICE_PATH/prebuilt/unzip"
-        sudo -E apt-get install -yq gcc-aarch64-linux-gnu libc6-dev-arm64-cross
-        TMPU=$(mktemp -d)
-        curl -fsSL --retry 3 "https://downloads.sourceforge.net/project/infozip/UnZip%206.x%20%28latest%29/UnZip%206.0/unzip60.tar.gz" -o "$TMPU/unzip60.tar.gz"
-        tar -xzf "$TMPU/unzip60.tar.gz" -C "$TMPU"
-        make -C "$TMPU/unzip60" -f unix/Makefile generic \
-          CC="aarch64-linux-gnu-gcc" \
-          LD="aarch64-linux-gnu-gcc -static" \
-          CFLAGS="-O2 -DUNIX -DLARGE_FILE_SUPPORT -DZIP64_SUPPORT -DNO_LCHMOD -DNO_LCHOWN -D_FILE_OFFSET_BITS=64 -Wno-implicit-function-declaration -Wno-implicit-int -Wno-int-conversion -std=gnu89" \
-          LF2="-static" \
-          unzip
-        aarch64-linux-gnu-strip "$TMPU/unzip60/unzip" || true
-        INFO=$(file "$TMPU/unzip60/unzip")
-        echo "$INFO"
-        echo "$INFO" | grep -q 'ARM aarch64'
-        echo "$INFO" | grep -q 'statically linked'
-        mkdir -p "$(dirname "$OUT")"
-        cp -f "$TMPU/unzip60/unzip" "$OUT"
-        chmod 0755 "$OUT"
-        rm -rf "$TMPU"
-        ls -lh "$OUT"
-      working-directory: ${{ steps.pwd.outputs.workspace-folder }}
-
     # STRONG sudah kekuatan maksimum HAL vibrator, jadi waveform Pop (effect_4.bin) dinaikkan
     # ~12% (dipotong di 127) supaya getaran scroll STRONG terasa sedikit lebih kuat.
     - name: Boost Pop haptic waveform
