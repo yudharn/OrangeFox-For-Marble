@@ -79,15 +79,12 @@ index 36d544f..55fa8de 100644
  	int vib_value = 0;
  	GetValue(varName, vib_value);
  	if (vib_value) {
-@@ -1741,6 +1797,37 @@ void DataManager::Vibrate(const string& varName)
+@@ -1741,6 +1797,23 @@ void DataManager::Vibrate(const string& varName)
  #endif
  }
  
-+// [ofox-haptics] Getaran saat daftar di-scroll: efek Pop dengan kekuatan STRONG.
-+// STRONG adalah level tertinggi HAL; waveform Pop sendiri dinaikkan sedikit di workflow build
-+// (effect_4.bin) supaya terasa sedikit lebih kuat lagi.
-+// Tiap pop menaikkan jeda minimum sedikit, jadi saat scroll teratur getaran tetap terasa nyaman.
-+// Jeda di-reset setelah scroll berhenti lebih dari 500 ms.
++// [ofox-haptics] Getaran saat daftar di-scroll: efek Thud dengan kekuatan MEDIUM.
++// Tanpa jeda progresif, jadi getaran langsung mengikuti perpindahan item saat scroll cepat.
 +// speedPct = jarak scroll per event/frame dalam persen tinggi satu item; -1 = awal gesture scroll.
 +// Hanya jalan kalau HAL punya efek dan efek tab Button aktif (strength bukan Disabled).
 +void DataManager::ScrollHaptic(int speedPct)
@@ -97,20 +94,9 @@ index 36d544f..55fa8de 100644
 +		return;
 +	if (GetIntValue("of_button_haptic_strength") < 0 || GetIntValue("of_haptic_test_page") == 1)
 +		return;
-+	static struct timespec last = {0, 0};
-+	static long long gap_ms = 80; // jeda minimum; naik tiap pop saat scroll
-+	struct timespec now;
-+	clock_gettime(CLOCK_MONOTONIC, &now);
-+	long long elapsed_ms = (now.tv_sec - last.tv_sec) * 1000LL + (now.tv_nsec - last.tv_nsec) / 1000000LL;
-+	if (elapsed_ms > 500) gap_ms = 80; // mulai lagi setelah scroll berhenti 500ms
-+	if (elapsed_ms < gap_ms)
-+		return; // singkat jeda saat scroll cepat
-+	last = now;
-+	if (gap_ms < 160)
-+		gap_ms += 6; // naik perlahan, jadi tetap terasa nyaman saat scroll sering
-+	(void)speedPct; // kecepatan tidak dipakai: pop selalu STRONG
-+	if (vibrate_effect(4 /* Effect::POP */, 2 /* EffectStrength::STRONG */) != 0)
-+		vibrate_effect(2 /* Effect::TICK */, 2 /* EffectStrength::STRONG */);
++	(void)speedPct;
++	if (vibrate_effect(3 /* Effect::THUD */, 1 /* EffectStrength::MEDIUM */) != 0)
++		vibrate_effect(2 /* Effect::TICK */, 1 /* EffectStrength::MEDIUM */);
 +#endif
 +}
 +
