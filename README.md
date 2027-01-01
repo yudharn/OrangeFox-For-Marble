@@ -44,7 +44,7 @@ To try a different tree on `fox_16.0`, uncheck `USE_LOCAL_DEVICE_TREE` and chang
 - Backup and restore partitions
 - Data decryption, safe to use with format data
 - MTP, ADB sideload, and ADB shell
-- Optional haptic feedback menu (`Settings > Haptic feedback`): Click, Double click, Tick, Thud, Pop, Heavy click, and list-scroll haptics. It uses the open-source qcom vibrator HAL and is enabled by default through `HAPTIC_FEEDBACK`. If the patches do not match the current source, the build continues without the menu.
+- Optional haptic feedback menu (`Settings > Haptic feedback`): Click, Double click, Tick, Thud, Pop, Heavy click for button, keyboard and action. Scroll haptics have their own menu (`Settings > Scroll haptic`) with selectable effect and strength (default Thud, Light). It uses the open-source qcom vibrator HAL and is enabled by default through `HAPTIC_FEEDBACK`. If the patches do not match the current source, the build continues without the menu.
 
 ## Building
 

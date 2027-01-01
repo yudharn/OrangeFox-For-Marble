@@ -728,7 +728,7 @@ jobs:
           - Supports dual GKI 5.10 and GKI 6.6 ROM kernels.
           - ${{ steps.ci_patches.outputs.applied == 'true' && 'Includes VAB skip snapshot option, universal 5.10/6.6 touch & module discovery, and Android 17 SyntheticPassword V4 decryption support.' || 'Built without extra CI dual-kernel patches.' }}
           - Uses the open source qcom vibrator HAL from the device tree.
-          - ${{ steps.haptic.outputs.applied == 'true' && 'Adds a Haptic feedback menu (Settings > Haptic feedback): Click, Double click, Tick, Thud, Pop and Heavy click per button, keyboard and action, plus Thud haptics (Medium) while scrolling lists.' || 'Standard OrangeFox vibration settings.' }}
+          - ${{ steps.haptic.outputs.applied == 'true' && 'Adds a Haptic feedback menu (Settings > Haptic feedback): Click, Double click, Tick, Thud, Pop and Heavy click per button, keyboard and action, plus a separate Scroll haptic menu where you can pick the effect and strength (default Thud, Light).' || 'Standard OrangeFox vibration settings.' }}
           - This is an unofficial build. Please don't report issues to the OrangeFox team.
 
           **Source**

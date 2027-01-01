@@ -1,5 +1,5 @@
 diff --git a/data.cpp b/data.cpp
-index 36d544f..55fa8de 100644
+index 36d544f..a4fe3a8 100644
 --- a/data.cpp
 +++ b/data.cpp
 @@ -52,6 +52,7 @@ extern "C"
@@ -10,7 +10,7 @@ index 36d544f..55fa8de 100644
  
  #define FILE_VERSION 0x00010010	// Do not set to 0
  
-@@ -1069,6 +1070,39 @@ void DataManager::SetDefaultValues()
+@@ -1069,6 +1070,43 @@ void DataManager::SetDefaultValues()
  	mPersist.SetValue("tw_keyboard_vibrate", vibra_defaults.at(1));
  	mPersist.SetValue("tw_action_vibrate", vibra_defaults.at(2));
  	mConst.SetValue("tw_disable_haptics", "0");
@@ -27,6 +27,10 @@ index 36d544f..55fa8de 100644
 +	mPersist.SetValue("of_action_haptic_enable", "0");
 +	mPersist.SetValue("of_action_haptic_effect", "5");
 +	mPersist.SetValue("of_action_haptic_strength", "2");
++	// Scroll haptic punya efek & kekuatan sendiri. Default Thud + Light (diturunkan dari Medium).
++	mPersist.SetValue("of_scroll_haptic_enable", "1");
++	mPersist.SetValue("of_scroll_haptic_effect", "3");
++	mPersist.SetValue("of_scroll_haptic_strength", "0");
 +	mData.SetValue("of_haptic_test_page", "0");
 +	// 1 hanya kalau HAL vibrator melaporkan efek; diisi thread deteksi di bawah
 +	mData.SetValue("of_use_haptic_effects", haptic_effects_supported() ? "1" : "0");
@@ -50,7 +54,7 @@ index 36d544f..55fa8de 100644
  #else
  	LOGINFO("TW_NO_HAPTICS := true\n");
  	mConst.SetValue("tw_disable_haptics", "1");
-@@ -1733,6 +1767,28 @@ string DataManager::GetSettingsStoragePath(void)
+@@ -1733,6 +1771,28 @@ string DataManager::GetSettingsStoragePath(void)
  void DataManager::Vibrate(const string& varName)
  {
  #ifndef TW_NO_HAPTICS
@@ -79,24 +83,27 @@ index 36d544f..55fa8de 100644
  	int vib_value = 0;
  	GetValue(varName, vib_value);
  	if (vib_value) {
-@@ -1741,6 +1797,23 @@ void DataManager::Vibrate(const string& varName)
+@@ -1741,6 +1801,26 @@ void DataManager::Vibrate(const string& varName)
  #endif
  }
  
-+// [ofox-haptics] Getaran saat daftar di-scroll: efek Thud dengan kekuatan MEDIUM.
++// [ofox-haptics] Getaran saat daftar di-scroll. Efek & kekuatan bisa dipilih di
++// Settings > Scroll haptic (default Thud + Light, sedikit lebih pelan dari Medium).
 +// Tanpa jeda progresif, jadi getaran langsung mengikuti perpindahan item saat scroll cepat.
 +// speedPct = jarak scroll per event/frame dalam persen tinggi satu item; -1 = awal gesture scroll.
-+// Hanya jalan kalau HAL punya efek dan efek tab Button aktif (strength bukan Disabled).
++// Hanya jalan kalau HAL punya efek dan scroll haptic aktif (strength bukan Disabled).
 +void DataManager::ScrollHaptic(int speedPct)
 +{
 +#ifndef TW_NO_HAPTICS
-+	if (GetIntValue("of_use_haptic_effects") != 1 || GetIntValue("of_button_haptic_enable") != 1)
++	if (GetIntValue("of_use_haptic_effects") != 1 || GetIntValue("of_scroll_haptic_enable") != 1)
 +		return;
-+	if (GetIntValue("of_button_haptic_strength") < 0 || GetIntValue("of_haptic_test_page") == 1)
++	int strength = GetIntValue("of_scroll_haptic_strength");
++	if (strength < 0 || GetIntValue("of_haptic_test_page") == 1)
 +		return;
 +	(void)speedPct;
-+	if (vibrate_effect(3 /* Effect::THUD */, 1 /* EffectStrength::MEDIUM */) != 0)
-+		vibrate_effect(2 /* Effect::TICK */, 1 /* EffectStrength::MEDIUM */);
++	int effect = GetIntValue("of_scroll_haptic_effect");
++	if (vibrate_effect(effect, strength) != 0)
++		vibrate_effect(2 /* Effect::TICK */, strength);
 +#endif
 +}
 +
@@ -104,7 +111,7 @@ index 36d544f..55fa8de 100644
  // use R9.x Leds function
  void DataManager::Leds(bool enable)
 diff --git a/data.hpp b/data.hpp
-index ab2dce8..7bc3748 100755
+index ab2dce8..7bc3748 100644
 --- a/data.hpp
 +++ b/data.hpp
 @@ -59,6 +59,7 @@ public:
@@ -116,10 +123,10 @@ index ab2dce8..7bc3748 100755
  	static void SetDefaultValues();
  	static void SetBrightnessDefaults(bool retry_later = false); // Locate the backlight file; retry_later defers the "not found" verdict
 diff --git a/gui/action.cpp b/gui/action.cpp
-index bd5da25..76197d1 100644
+index 9472f71..506fd6d 100644
 --- a/gui/action.cpp
 +++ b/gui/action.cpp
-@@ -258,6 +258,8 @@ GUIAction::GUIAction(xml_node <> *node):GUIObject(node)
+@@ -257,6 +257,8 @@ GUIAction::GUIAction(xml_node <> *node):GUIObject(node)
        ADD_ACTION(unmapsuperdevices);
        ADD_ACTION(disableled);
        ADD_ACTION(flashlight);
@@ -128,7 +135,7 @@ index bd5da25..76197d1 100644
  
  	  //fordownloads actions
        ADD_ACTION(fileextension);
-@@ -1435,6 +1437,21 @@ int GUIAction::screenshotImpl(std::string arg __unused)
+@@ -1434,6 +1436,21 @@ int GUIAction::screenshotImpl(std::string arg __unused)
  	return 0;
  }
  
@@ -172,7 +179,7 @@ index 998a0be..089362a 100644
  	int mUpdate; // indicates that a change took place and we need to re-render
  
 diff --git a/gui/scrolllist.cpp b/gui/scrolllist.cpp
-index e1e62dd..5bad499 100755
+index e1e62dd..5bad499 100644
 --- a/gui/scrolllist.cpp
 +++ b/gui/scrolllist.cpp
 @@ -57,6 +57,7 @@ GUIScrollList::GUIScrollList(xml_node<>* node) : GUIObject(node)
@@ -224,10 +231,10 @@ index e1e62dd..5bad499 100755
  			y_offset = 0;
  		mUpdate = 1;
 diff --git a/gui/theme/common/languages/en.xml b/gui/theme/common/languages/en.xml
-index d798317..cfe84a6 100644
+index d798317..e15a75b 100644
 --- a/gui/theme/common/languages/en.xml
 +++ b/gui/theme/common/languages/en.xml
-@@ -272,6 +272,34 @@
+@@ -272,6 +272,36 @@
  		<string name="button_vibration">Button Vibration:</string>
  		<string name="kb_vibration">Keyboard Vibration:</string>
  		<string name="act_vibration">Action Vibration:</string>
@@ -236,6 +243,8 @@ index d798317..cfe84a6 100644
 +		<string name="haptic_button_tab">Button</string>
 +		<string name="haptic_kb_tab">Keyboard</string>
 +		<string name="haptic_act_tab">Action</string>
++		<string name="haptic_scroll_hdr">Scroll haptic</string>
++		<string name="haptic_scroll_switch">Enable scroll haptic</string>
 +		<string name="haptic_switch_button">Enable effects</string>
 +		<string name="haptic_effects">Effects</string>
 +		<string name="haptic_strength">Effect strength</string>
@@ -263,10 +272,10 @@ index d798317..cfe84a6 100644
  		<string name="copy_log_confirm">Copy Log to SD Card</string>
  		<string name="copying_log">Copying Log to SD Card...</string>
 diff --git a/gui/theme/portrait_hdpi/pages/settings.xml b/gui/theme/portrait_hdpi/pages/settings.xml
-index b7d58dc..c02b873 100644
+index b7d58dc..f2ef149 100644
 --- a/gui/theme/portrait_hdpi/pages/settings.xml
 +++ b/gui/theme/portrait_hdpi/pages/settings.xml
-@@ -53,8 +53,23 @@
+@@ -53,8 +53,29 @@
  				<listitem name="{@vibration_hdr}">
  					<icon res="bs_btn_set_vibro"/>
  					<condition var1="tw_disable_haptics" op="!=" var2="1"/>
@@ -287,10 +296,16 @@ index b7d58dc..c02b873 100644
 +					<action function="set">of_haptic_test_page=1</action>
 +					<action function="page">ext_haptic_primitive</action>
 +				</listitem>
++				<listitem name="{@haptic_scroll_hdr}">
++					<icon res="bs_btn_set_vibro"/>
++					<condition var1="tw_disable_haptics" op="!=" var2="1"/>
++					<condition var1="of_use_haptic_effects" var2="1"/>
++					<action function="page">ext_haptic_scroll</action>
++				</listitem>
  				<listitem name="{@backup_hdr}">
  					<icon res="bs_btn_restore"/>
  					<action function="set">backup_back=settings</action>
-@@ -636,6 +651,512 @@
+@@ -636,6 +657,614 @@
  			</action>
  		</page>
  
@@ -796,6 +811,108 @@ index b7d58dc..c02b873 100644
 +			<action>
 +				<touch key="back"/>
 +				<action function="set">of_haptic_test_page=0</action>
++				<action function="page">settings</action>
++			</action>
++		</page>
++
++		<!-- [ofox-haptics] Scroll haptic: efek & kekuatan getaran saat scroll daftar -->
++		<page name="ext_haptic_scroll">
++			<template name="base"/>
++
++			<text style="text_ab_title">
++				<placement x="%col1_x_indent%" y="%ab_bc_y%"/>
++				<text>{@haptic_scroll_hdr}</text>
++			</text>
++
++			<image>
++				<condition var1="of_scroll_haptic_enable" var2="1"/>
++				<placement x="40" y="%ab_ex_h%"/>
++				<image resource="main_switch_card_active"/>
++			</image>
++
++			<image>
++				<condition var1="of_scroll_haptic_enable" op="!=" var2="1"/>
++				<placement x="40" y="%ab_ex_h%"/>
++				<image resource="main_switch_card_not_active"/>
++			</image>
++
++			<image style="switch_on">
++				<condition var1="of_scroll_haptic_enable" var2="1"/>
++				<placement x="%main_switch_icon_x%" y="%ab3_y%" placement="4"/>
++			</image>
++
++			<image style="switch_off">
++				<condition var1="of_scroll_haptic_enable" op="!=" var2="1"/>
++				<placement x="%main_switch_icon_x%" y="%ab3_y%" placement="4"/>
++			</image>
++
++			<text style="text_ab_switch_on">
++				<condition var1="of_scroll_haptic_enable" var2="1"/>
++				<placement x="%switch_text_x%" y="%ab_bc3_y%"/>
++				<text>{@haptic_scroll_switch}</text>
++			</text>
++
++			<text style="text_ab_switch_off">
++				<condition var1="of_scroll_haptic_enable" op="!=" var2="1"/>
++				<placement x="%switch_text_x%" y="%ab_bc3_y%"/>
++				<text>{@haptic_scroll_switch}</text>
++			</text>
++
++			<button style="bs_btn">
++				<condition var1="of_scroll_haptic_enable" var2="1"/>
++				<placement x="0" y="%ab_ex_h%" w="%screen_w%" h="%ab_btn_h%"/>
++				<action function="set">of_scroll_haptic_enable=0</action>
++			</button>
++
++			<button style="bs_btn">
++				<condition var1="of_scroll_haptic_enable" op="!=" var2="1"/>
++				<placement x="0" y="%ab_ex_h%" w="%screen_w%" h="%ab_btn_h%"/>
++				<action function="set">of_scroll_haptic_enable=1</action>
++			</button>
++
++			<text style="caption">
++			  <condition var1="of_scroll_haptic_enable" var2="1"/>
++				<placement x="%gl_text_x%" y="%row3_2_y%"/>
++				<text>{@haptic_effects}</text>
++			</text>
++
++			<listbox style="radiobox_group">
++			  <condition var1="of_scroll_haptic_enable" var2="1"/>
++				<placement x="0" y="%row3_3_y%" w="%screen_w%" h="%lb_group_l6%"/>
++				<data name="of_scroll_haptic_effect"/>
++				<listitem name="{@haptic_effect_click}">0</listitem>
++				<listitem name="{@haptic_effect_dclick}">1</listitem>
++				<listitem name="{@haptic_effect_tick}">2</listitem>
++				<listitem name="{@haptic_effect_thud}">3</listitem>
++				<listitem name="{@haptic_effect_pop}">4</listitem>
++				<listitem name="{@haptic_effect_hclick}">5</listitem>
++			</listbox>
++
++			<text style="caption">
++			  <condition var1="of_scroll_haptic_enable" var2="1"/>
++				<placement x="%gl_text_x%" y="%row7_2_y%"/>
++				<text>{@haptic_strength}</text>
++			</text>
++
++			<listbox style="radiobox_group">
++			  <condition var1="of_scroll_haptic_enable" var2="1"/>
++				<placement x="0" y="%row7_3_y%" w="%screen_w%" h="%lb_group_l4%"/>
++				<data name="of_scroll_haptic_strength"/>
++				<listitem name="{@haptic_strength_strong}">2</listitem>
++				<listitem name="{@haptic_strength_medium}">1</listitem>
++				<listitem name="{@haptic_strength_light}">0</listitem>
++				<listitem name="{@haptic_strength_disabled}">-1</listitem>
++			</listbox>
++
++			<template name="gestures"/>
++
++			<action>
++				<touch key="home"/>
++				<action function="page">main</action>
++			</action>
++
++			<action>
++				<touch key="back"/>
 +				<action function="page">settings</action>
 +			</action>
 +		</page>
