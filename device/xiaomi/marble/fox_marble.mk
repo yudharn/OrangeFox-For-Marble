@@ -31,7 +31,6 @@ FOX_ASH_IS_BASH := 1
 FOX_USE_SED_BINARY := 1
 FOX_USE_TAR_BINARY := 1
 FOX_USE_XZ_UTILS := 1
-FOX_USE_ZSTD_BINARY := 1
 
 # Display & GUI geometry (1080x2400 AMOLED with center punch-hole)
 OF_SCREEN_H := 2400
