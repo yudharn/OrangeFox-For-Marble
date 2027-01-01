@@ -10,16 +10,16 @@
 
 # OrangeFox Recovery for POCO F5 / Redmi Note 12 Turbo (marble)
 
-This repo builds OrangeFox Recovery (OFRP) for the POCO F5 / Redmi Note 12 Turbo, codename **marble**. No full source tree or device tree is stored here: GitHub Actions syncs the OrangeFox source, clones the device tree, applies the patches in `patches/`, builds the recovery, and publishes the zip to Releases.
+This repo builds OrangeFox Recovery (OFRP) for the POCO F5 / Redmi Note 12 Turbo, codename **marble**. The `fox_16.0` track bundles a complete device tree at `device/xiaomi/marble/` (from [nekoshirro/android_device_xiaomi_marble-orangefox](https://github.com/nekoshirro/android_device_xiaomi_marble-orangefox)) with **dual GKI 5.10 and GKI 6.6 kernel support**. GitHub Actions syncs the OrangeFox source, stages the device tree, applies the patches in `patches/`, builds the recovery, and publishes the zip to Releases.
 
 There are two build tracks:
 
-| Workflow | OrangeFox source | Default device tree branch | Notes |
+| Workflow | OrangeFox source | Default device tree | Notes |
 | --- | --- | --- | --- |
-| `OrengeFox.yml` | `fox_12.1` | `fox_12.1` | Classic build |
-| `OrangeFox16.yml` | `fox_16.0` | `fox_16.0` | Android 16 source, new R12 interface |
+| `OrengeFox.yml` | `fox_12.1` | `Ctapchuk/android_device_xiaomi_marble-OFRP` (`fox_12.1`) | Classic build |
+| `OrangeFox16.yml` | `fox_16.0` | Bundled `device/xiaomi/marble/` (`fox-16`) | Android 16 source, R12 interface, dual GKI 5.10 & 6.6 |
 
-Both use [Ctapchuk/android_device_xiaomi_marble-OFRP](https://github.com/Ctapchuk/android_device_xiaomi_marble-OFRP). To try a different tree, change `DEVICE_TREE_URL` and `DEVICE_TREE_BRANCH` when you run the workflow.
+To try a different tree on `fox_16.0`, uncheck `USE_LOCAL_DEVICE_TREE` and change `DEVICE_TREE_URL` and `DEVICE_TREE_BRANCH` when you run the workflow.
 
 ## What's in the repo
 
@@ -27,6 +27,8 @@ Both use [Ctapchuk/android_device_xiaomi_marble-OFRP](https://github.com/Ctapchu
 - `.github/workflows/OrangeFox16.yml` - fox_16.0 (Android 16) build workflow
 - `.github/workflows/dump-fox-source.yml` - dumps fox_12.1 recovery source, used to keep the haptic patch in sync
 - `.github/dependabot.yml` - weekly GitHub Actions updates
+- `device/xiaomi/marble/` - bundled `fox_16.0` device tree with dual GKI 5.10 & 6.6 support (prebuilt blobs, init scripts, firmware, `recovery.fstab`, `BoardConfig.mk`, `fox_marble.mk`)
+- `patches/apply-ci-patches.py` - dual-kernel CI patches (`of_vab_skip_snapshot`, universal 5.10/6.6 module & touch discovery, `update_engine` snapshot control, Android 17 SyntheticPassword V4 decryption, Dark theme, Soong memory env)
 - `patches/bootable_recovery/` - haptic feedback patch for fox_12.1
 - `patches/bootable_recovery16/` - haptic feedback patch for fox_16.0 (different from the fox_12.1 patch)
 - `patches/device_tree/` - qcom vibrator HAL patch for the device tree
@@ -77,7 +79,8 @@ Notes:
 ## Credits
 
 - [OrangeFox Recovery Project](https://orangefox.tech)
-- [Ctapchuk/android_device_xiaomi_marble-OFRP](https://github.com/Ctapchuk/android_device_xiaomi_marble-OFRP) - device tree
+- [nekoshirro/android_device_xiaomi_marble-orangefox](https://github.com/nekoshirro/android_device_xiaomi_marble-orangefox) - `fox_16.0` device tree (dual GKI 5.10 & 6.6) and CI patches
+- [Ctapchuk/android_device_xiaomi_marble-OFRP](https://github.com/Ctapchuk/android_device_xiaomi_marble-OFRP) - `fox_12.1` device tree
 - Everyone in the TWRP/OFRP community who helped with marble
 
 ## Disclaimer
