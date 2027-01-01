@@ -7,12 +7,17 @@ on:
         description: 'SYNC_URL Orangefox'
         required: true
         default: 'https://gitlab.com/OrangeFox/sync.git'
+      USE_LOCAL_DEVICE_TREE:
+        description: 'Gunakan device tree bawaan repo (device/xiaomi/marble, support dual GKI 5.10 & 6.6). Hapus centang untuk clone dari DEVICE_TREE_URL.'
+        required: true
+        type: boolean
+        default: true
       DEVICE_TREE_URL:
-        description: 'DEVICE_TREE_URL'
+        description: 'DEVICE_TREE_URL (dipakai jika USE_LOCAL_DEVICE_TREE tidak dicentang)'
         required: true
         default: 'https://github.com/Ctapchuk/android_device_xiaomi_marble-OFRP'
       DEVICE_TREE_BRANCH:
-        description: 'DEVICE_TREE_BRANCH (fox_16.0, atau fox_16.0_dev untuk WLAN)'
+        description: 'DEVICE_TREE_BRANCH (dipakai jika USE_LOCAL_DEVICE_TREE tidak dicentang)'
         required: true
         default: 'fox_16.0'
       DEVICE_PATH:
@@ -52,6 +57,11 @@ on:
         description: 'Release config untuk lunch Android 16 (twrp_marble-<ini>-eng), lihat COMMON_LUNCH_CHOICES device tree'
         required: true
         default: 'bp2a'
+      APPLY_DUAL_KERNEL_PATCHES:
+        description: 'Terapkan patches/apply-ci-patches.py (dual GKI 5.10/6.6 module+touch loader, skip VAB snapshot, A17 SP V4 decrypt, Dark theme).'
+        required: true
+        type: boolean
+        default: true
       HAPTIC_FEEDBACK:
         description: 'Build dengan menu Haptic feedback (patch di patches/bootable_recovery16). Hapus centang = build OrangeFox biasa.'
         required: true
@@ -245,14 +255,29 @@ jobs:
         file "$DST"
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
-    - name: Clone device tree
+    - name: Stage / clone device tree
       env:
+        USE_LOCAL_DEVICE_TREE: ${{ inputs.USE_LOCAL_DEVICE_TREE }}
         DEVICE_TREE_URL: ${{ github.event.inputs.DEVICE_TREE_URL }}
         DEVICE_TREE_BRANCH: ${{ github.event.inputs.DEVICE_TREE_BRANCH }}
         DEVICE_PATH: ${{ github.event.inputs.DEVICE_PATH }}
       run: |
-        cd ${{ steps.pwd.outputs.workspace-folder }}/fox_16.0
-        git clone "$DEVICE_TREE_URL" -b "$DEVICE_TREE_BRANCH" "./$DEVICE_PATH"
+        TREE=${{ steps.pwd.outputs.workspace-folder }}/fox_16.0
+        rm -rf "$TREE/$DEVICE_PATH"
+        mkdir -p "$(dirname "$TREE/$DEVICE_PATH")"
+        if [ "$USE_LOCAL_DEVICE_TREE" = "true" ]; then
+          LOCAL_DT="$GITHUB_WORKSPACE/$DEVICE_PATH"
+          if [ ! -d "$LOCAL_DT" ]; then
+            echo "::error::Local device tree $LOCAL_DT tidak ditemukan."
+            exit 1
+          fi
+          cp -a "$LOCAL_DT" "$TREE/$DEVICE_PATH"
+          echo "== Device tree lokal disalin dari $DEVICE_PATH (dual GKI 5.10 & 6.6) =="
+        else
+          cd "$TREE"
+          git clone "$DEVICE_TREE_URL" -b "$DEVICE_TREE_BRANCH" "./$DEVICE_PATH"
+          echo "== Device tree di-clone dari $DEVICE_TREE_URL ($DEVICE_TREE_BRANCH) =="
+        fi
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     # STRONG sudah kekuatan maksimum HAL vibrator, jadi waveform Pop (effect_4.bin) dinaikkan
@@ -396,6 +421,28 @@ jobs:
         fi
         echo "== sesudah =="; df -h /
 
+    # Patch CI dari nekoshirro (tanpa override banner/avatar Yudharn):
+    # - soong_ui GOMEMLIMIT/GOGC/GOMAXPROCS passthrough
+    # - of_vab_skip_snapshot (cegah gagal boot VAB COW saat pindah ROM 6.6 <-> 5.10)
+    # - Check_Pending_Merges & cleanup stale mapper symlink
+    # - kernel_module_loader.cpp universal module & touch discovery (5.10 & 6.6)
+    # - update_engine skip snapshot creation/check props
+    # - vold Android 17 SyntheticPassword V4 (PersonalizedHashSP800Sha512)
+    # - Default Dark theme
+    - name: Apply dual-kernel & CI patches
+      id: ci_patches
+      if: ${{ inputs.APPLY_DUAL_KERNEL_PATCHES }}
+      run: |
+        SCRIPT="$GITHUB_WORKSPACE/patches/apply-ci-patches.py"
+        TREE=${{ steps.pwd.outputs.workspace-folder }}/fox_16.0
+        if [ ! -f "$SCRIPT" ]; then
+          echo "::warning::$SCRIPT tidak ditemukan -- dilewati"
+          exit 0
+        fi
+        python3 "$SCRIPT" "$TREE"
+        echo "applied=true" >> "$GITHUB_OUTPUT"
+      working-directory: ${{ steps.pwd.outputs.workspace-folder }}
+
     # Menu "Haptic feedback" untuk fox_16.0: efek per Button/Keyboard/Action, halaman tes Primitive/Compose, dan getaran
     # saat scroll (compose LOW_TICK seperti build ctapchuk). Patch di patches/bootable_recovery16/ (BEDA dengan patch fox_12.1).
     # Dipasang setelah dump source supaya dump tetap berisi source asli. Patch yang tidak cocok dilewati (build lanjut).
@@ -521,6 +568,7 @@ jobs:
         export GOMEMLIMIT=12GiB
         export LC_ALL="C"
         # OF_MAINTAINER dan FOX_MAINTAINER_PATCH_VERSION sudah di-export lewat env: step ini.
+        export FOX_BUILD_DEVICE="marble"
         export OF_SCREEN_H=2400
 
         PRODUCT="$IN_MAKEFILE_NAME"
@@ -664,13 +712,14 @@ jobs:
 
           **Notes**
           - Based on fox_16.0 (new R12 interface).
+          - ${{ inputs.USE_LOCAL_DEVICE_TREE && 'Supports dual GKI 5.10 and GKI 6.6 ROM kernels (uses ROM boot kernel & dynamic module loading).' || 'No kernel included, it uses the one from your current ROM (HyperOS or GKI custom ROMs).' }}
+          - ${{ steps.ci_patches.outputs.applied == 'true' && 'Includes VAB skip snapshot option, universal 5.10/6.6 touch & module discovery, and Android 17 SyntheticPassword V4 decryption support.' || 'Built without extra CI dual-kernel patches.' }}
           - Uses the open source qcom vibrator HAL from the device tree.
           - ${{ steps.haptic.outputs.applied == 'true' && 'Adds a Haptic feedback menu (Settings > Haptic feedback): Click, Double click, Tick, Thud, Pop and Heavy click per button, keyboard and action, plus Pop haptics (Strong) while scrolling lists, gradually spaced out as scrolling continues.' || 'Standard OrangeFox vibration settings.' }}
-          - No kernel included, it uses the one from your current ROM (HyperOS or GKI custom ROMs).
           - This is an unofficial build. Please don't report issues to the OrangeFox team.
 
           **Source**
-          - Device tree: ${{ github.event.inputs.DEVICE_TREE_URL }} (`${{ github.event.inputs.DEVICE_TREE_BRANCH }}`)
+          - Device tree: ${{ inputs.USE_LOCAL_DEVICE_TREE && format('Bundled `device/xiaomi/marble` (from nekoshirro/android_device_xiaomi_marble-orangefox)') || format('{0} (`{1}`)', github.event.inputs.DEVICE_TREE_URL, github.event.inputs.DEVICE_TREE_BRANCH) }}
           - OrangeFox sync: [`${{ steps.sync.outputs.sync-commit-short }}`](https://gitlab.com/OrangeFox/sync/-/commit/${{ steps.sync.outputs.sync-commit }})
 
           Maintained by ${{ github.event.inputs.OF_MAINTAINER }}.
