@@ -75,7 +75,7 @@ jobs:
     # Build normal ~1 jam (sync ~8 mnt + build ~40 mnt). Batas ini mencegah job macet menghabiskan 6 jam menit Actions.
     timeout-minutes: 240
     permissions:
-      contents: read
+      contents: write
     steps:
 
     # Tidak ada input workflow yang di-interpolasi langsung ke script `run:`. Semua lewat `env:` pada step
@@ -690,17 +690,52 @@ jobs:
           exit 1
         fi
 
-        echo "zip-path=$ZIP_PATH" >> "$GITHUB_OUTPUT"
-        # Versi untuk judul release, diambil dari nama zip (mis. OrangeFox-R12.0_5-Unofficial-marble.zip -> R12.0_5).
+        # Versi untuk judul release, diambil dari nama zip asli (mis. OrangeFox-R12.0_5-Unofficial-marble.zip -> R12.0_5).
         FOX_VER=$(basename "$ZIP_PATH" | sed -nE 's/^OrangeFox-(R[^-]+)-.*/\1/p')
         echo "fox-version=${FOX_VER:-R12}" >> "$GITHUB_OUTPUT"
 
-    # Branch test: hanya upload zip ke GitHub Actions artifact (90 hari), tanpa membuat Release.
-    - name: Upload OrangeFox zip artifact
-      uses: actions/upload-artifact@v7
+        # Nama zip rilis yang diminta (menandai dukungan kernel GKI 5.10 & 6.6).
+        RELEASE_ZIP_NAME="OrangeFox-R12.0_5.10-6.6_Unofficial-marble.zip"
+        ZIP_DIR=$(dirname "$ZIP_PATH")
+        if [ "$(basename "$ZIP_PATH")" != "$RELEASE_ZIP_NAME" ]; then
+          mv -f "$ZIP_PATH" "$ZIP_DIR/$RELEASE_ZIP_NAME"
+          ZIP_PATH="$ZIP_DIR/$RELEASE_ZIP_NAME"
+        fi
+        echo "release zip: $ZIP_PATH"
+        ls -la "$ZIP_PATH"
+        echo "zip-path=$ZIP_PATH" >> "$GITHUB_OUTPUT"
+
+    - name: Upload to Release
+      uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3
       with:
-        name: OrangeFox-${{ steps.verify.outputs.fox-version }}-${{ github.event.inputs.DEVICE_NAME }}-fox_16.0-${{ github.run_id }}
-        path: ${{ steps.verify.outputs.zip-path }}
-        if-no-files-found: error
-        retention-days: 90
+        files: ${{ steps.verify.outputs.zip-path }}
+        name: OrangeFox ${{ steps.verify.outputs.fox-version }} - ${{ github.event.inputs.DEVICE_NAME }} (fox_16.0, kernel 5.10 & 6.6)${{ steps.haptic.outputs.applied == 'true' && ' (Haptic)' || '' }}
+        tag_name: ${{ github.run_id }}
+        prerelease: false
+        make_latest: true
+        fail_on_unmatched_files: true
+        body: |
+          OrangeFox ${{ steps.verify.outputs.fox-version }} (unofficial) for POCO F5 / Redmi Note 12 Turbo (${{ github.event.inputs.DEVICE_NAME }}).
+
+          **Kernel support**
+          This recovery supports both **GKI 5.10 and GKI 6.6** ROM kernels (dual-kernel: it uses the kernel from your current ROM with universal 5.10/6.6 module and touch discovery).
+
+          **Install**
+          Flash the zip from OrangeFox or TWRP. Make a backup first.
+
+          **Notes**
+          - Based on fox_16.0 (new R12 interface).
+          - Supports dual GKI 5.10 and GKI 6.6 ROM kernels.
+          - ${{ steps.ci_patches.outputs.applied == 'true' && 'Includes VAB skip snapshot option, universal 5.10/6.6 touch & module discovery, and Android 17 SyntheticPassword V4 decryption support.' || 'Built without extra CI dual-kernel patches.' }}
+          - Uses the open source qcom vibrator HAL from the device tree.
+          - ${{ steps.haptic.outputs.applied == 'true' && 'Adds a Haptic feedback menu (Settings > Haptic feedback): Click, Double click, Tick, Thud, Pop and Heavy click per button, keyboard and action, plus Thud haptics (Medium) while scrolling lists.' || 'Standard OrangeFox vibration settings.' }}
+          - This is an unofficial build. Please don't report issues to the OrangeFox team.
+
+          **Source**
+          - Device tree: ${{ inputs.USE_LOCAL_DEVICE_TREE && format('Bundled `device/xiaomi/marble` (from nekoshirro/android_device_xiaomi_marble-orangefox)') || format('{0} (`{1}`)', github.event.inputs.DEVICE_TREE_URL, github.event.inputs.DEVICE_TREE_BRANCH) }}
+          - OrangeFox sync: [`${{ steps.sync.outputs.sync-commit-short }}`](https://gitlab.com/OrangeFox/sync/-/commit/${{ steps.sync.outputs.sync-commit }})
+
+          Maintained by ${{ github.event.inputs.OF_MAINTAINER }}.
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         

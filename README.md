@@ -62,7 +62,7 @@ Only the repo owner can start a build. If a build fails, `build.log` (plus `sync
 
 ## Releases and installing
 
-Each release contains a single zip, for example `OrangeFox-R12.0_<patch>-Unofficial-marble.zip`. Releases are tagged with the Actions run ID, and the title notes `(fox_16.0)` or `(Haptic)` when applicable.
+Each release contains a single zip, for example `OrangeFox-R12.0_5.10-6.6_Unofficial-marble.zip`. Releases are tagged with the Actions run ID, the release notes explain the dual GKI 5.10 and 6.6 kernel support, and the title notes `(fox_16.0)` or `(Haptic)` when applicable.
 
 1. Download the zip from **Releases**.
 2. Boot into a working custom recovery (an older OrangeFox or TWRP build for marble will do).
